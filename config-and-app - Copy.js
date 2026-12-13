@@ -79,3 +79,16 @@ if(_standalone){
  // Android/Windows: show the widget only when the browser has offered install, so the button always installs in one tap.
  setTimeout(()=>{if(_ios||wrong)start()},900);
 }
+
+/* Nigeria states (36 + FCT) and the vendor "delivery by state" box */
+const NG=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT Abuja','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
+function dlabel(x){const k=Object.keys(x.delivery_fees||{});return k.length?k.length+' states':(+x.delivery_fee?naira(x.delivery_fee):'free')}
+function stateBox(cur){cur=cur||{};return `<details class="sbx" ${Object.keys(cur).length?'open':''}><summary>🚚 Delivery cost by state (optional)</summary><small>Tick each state you deliver to and type its amount. States left unticked will not be delivered to. If you tick none, the single delivery cost above is used for every state.</small><input class="sq" placeholder="Search state"><div class="row" style="margin:6px 0"><input class="sv" type="number" min="0" placeholder="Amount (₦)" style="flex:2"><button type="button" class="btn s" data-sp>Apply to ticked</button></div><div class="row" style="margin-bottom:6px"><button type="button" class="btn s g" data-sa>Tick all shown</button><button type="button" class="btn s g" data-sn>Clear all</button></div><div class="stl">${NG.map(s=>`<label class="sr" data-n="${s.toLowerCase()}"><input type="checkbox" value="${s}" ${s in cur?'checked':''}><span>${s}</span><input type="number" min="0" class="am" value="${cur[s]==null?'':cur[s]}" placeholder="₦"></label>`).join('')}</div></details>`}
+function bindStates(root){const d=root.querySelector('.sbx');if(!d)return;
+ d.querySelector('.sq').oninput=e=>{const q=e.target.value.toLowerCase();d.querySelectorAll('.sr').forEach(r=>r.hidden=!r.dataset.n.includes(q))};
+ d.addEventListener('click',e=>{const t=e.target,rows=[...d.querySelectorAll('.sr')],ck=r=>r.querySelector('[type=checkbox]');
+  if('sa' in t.dataset)rows.forEach(r=>{if(!r.hidden)ck(r).checked=true});
+  else if('sn' in t.dataset)rows.forEach(r=>ck(r).checked=false);
+  else if('sp' in t.dataset){const v=d.querySelector('.sv').value;rows.forEach(r=>{if(ck(r).checked)r.querySelector('.am').value=v})}});
+ d.addEventListener('input',e=>{if(e.target.classList.contains('am')&&e.target.value!=='')e.target.closest('.sr').querySelector('[type=checkbox]').checked=true})}
+function readStates(root){const o={};root.querySelectorAll('.sr').forEach(r=>{const k=r.querySelector('[type=checkbox]');if(k.checked)o[k.value]=+r.querySelector('.am').value||0});return o}
