@@ -11,10 +11,11 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 async function profile(){const{data:{session}}=await sb.auth.getSession();if(!session)return null;const{data}=await sb.from('profiles').select('*').eq('id',session.user.id).single();return data}
 function logout(){sb.auth.signOut().then(()=>location.reload())}
 function loginForm(el,done,signup=false){
- el.innerHTML=`<form class="card auth"><h2>${signup?'Create account':'Log in'}</h2>${signup?'<input name=name placeholder="Full name" required><input name=phone placeholder="Phone number">':''}<input name=email type=email placeholder="Email" required><input name=password type=password minlength=6 placeholder="Password (6+ characters)" required><button class=btn>${signup?'Sign up':'Log in'}</button><a href="#" class=sw>${signup?'Have an account? Log in':'New here? Create an account'}</a></form>`;
+ el.innerHTML=`<form class="card auth"><h2>${signup?'Create account':'Log in'}</h2>${signup?'<input name=name placeholder="Full name" required><input name=phone type=tel placeholder="Phone number (we may call you for delivery)" required><input name=whatsapp type=tel placeholder="WhatsApp number (leave empty if same as phone)">':''}<input name=email type=email placeholder="Email" required><input name=password type=password minlength=6 placeholder="Password (6+ characters)" required><button class=btn>${signup?'Sign up':'Log in'}</button><a href="#" class=sw>${signup?'Have an account? Log in':'New here? Create an account'}</a></form>`;
  el.querySelector('.sw').onclick=e=>{e.preventDefault();loginForm(el,done,!signup)};
  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
-  const r=signup?await sb.auth.signUp({email:f.email,password:f.password,options:{data:{name:f.name,phone:f.phone}}}):await sb.auth.signInWithPassword({email:f.email,password:f.password});
+  if(signup){if(!okPhone(f.phone))return toast('Enter a valid phone number, for example 08012345678');if(f.whatsapp&&!okPhone(f.whatsapp))return toast('Enter a valid WhatsApp number, or leave it empty')}
+  const r=signup?await sb.auth.signUp({email:f.email,password:f.password,options:{data:{name:f.name,phone:f.phone,whatsapp:f.whatsapp||f.phone}}}):await sb.auth.signInWithPassword({email:f.email,password:f.password});
   if(r.error)return toast(r.error.message);
   if(signup&&!r.data.session)return toast('Check your email to confirm, then log in.');
   done()}}
@@ -92,3 +93,8 @@ function bindStates(root){const d=root.querySelector('.sbx');if(!d)return;
   else if('sp' in t.dataset){const v=d.querySelector('.sv').value;rows.forEach(r=>{if(ck(r).checked)r.querySelector('.am').value=v})}});
  d.addEventListener('input',e=>{if(e.target.classList.contains('am')&&e.target.value!=='')e.target.closest('.sr').querySelector('[type=checkbox]').checked=true})}
 function readStates(root){const o={};root.querySelectorAll('.sr').forEach(r=>{const k=r.querySelector('[type=checkbox]');if(k.checked)o[k.value]=+r.querySelector('.am').value||0});return o}
+
+/* Phone helpers: Nigerian numbers (08012345678, 2348012345678, +2348012345678) and international (+44...) */
+function okPhone(n){const d=String(n||'').replace(/[\s\-()]/g,'');return /^(\+?234|0)\d{10}$/.test(d)||/^\+\d{10,15}$/.test(d)}
+function cleanPhone(n){return String(n||'').replace(/[^\d+]/g,'')}
+function intl(n){let d=String(n||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='234'+d.slice(1);return d}
