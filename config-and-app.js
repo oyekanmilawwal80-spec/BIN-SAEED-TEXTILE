@@ -33,7 +33,7 @@ async function bell(p,aud='customer'){
   modal(`<h3>Notifications</h3>${list.map(n=>`<div class="note ${n.read?'':'new'}"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small>${new Date(n.created_at).toLocaleString()}</small></div>`).join('')||'<p class=muted>Nothing yet.</p>'}`);
   await sb.from('notifications').update({read:true}).eq('user_id',p.id).in('audience',[aud,'all']).eq('read',false);load()};
  sb.channel('n'+p.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+p.id},async e=>{
-  if(![aud,'all'].includes(e.new.audience))return;
+  if(e.new.user_id!==p.id||![aud,'all'].includes(e.new.audience))return;
   toast(e.new.title);load();
   if('Notification' in window&&Notification.permission==='granted'){const r=await navigator.serviceWorker.ready;r.showNotification(e.new.title,{body:e.new.body,icon:'icon-192.png',badge:'icon-192.png'})}}).subscribe()}
 /* Install App widget + splash */
